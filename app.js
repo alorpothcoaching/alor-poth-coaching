@@ -170,7 +170,6 @@ $("admissionStatusForm").addEventListener("submit", async e => {
     }
     await showAdmin(data.user);
   });
-
   async function showAdmin(user) {
     $("loginPanel").hidden = true;
     $("adminPanel").hidden = false;
