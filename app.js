@@ -465,6 +465,58 @@ if (tab === "admissions") {
     }
   }
 
+async function downloadAllPdfsZip() {
+  const msg = $("pdfMsg");
+  msg.textContent = "PDF সংগ্রহ করা হচ্ছে…";
+
+  try {
+    if (!db || !currentUser) {
+      throw new Error("প্রথমে Admin হিসেবে লগইন করুন।");
+    }
+
+    const { data: files, error } = await db
+      .from("resources")
+      .select("title,file_url")
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+    if (!files || files.length === 0) {
+      throw new Error("ডাউনলোড করার মতো PDF নেই।");
+    }
+
+    if (typeof JSZip === "undefined") {
+      throw new Error("ZIP লাইব্রেরি লোড হয়নি।");
+    }
+
+    const zip = new JSZip();
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const response = await fetch(file.file_url);
+      if (!response.ok) {
+        throw new Error("একটি PDF ডাউনলোড করা যায়নি: " + file.title);
+      }
+
+      const blob = await response.blob();
+      const safeName = String(file.title || `PDF-${i + 1}`)
+        .replace(/[\\/:*?"<>|]/g, "_");
+      zip.file(`${safeName}.pdf`, blob);
+    }
+
+    const zipBlob = await zip.generateAsync({ type: "blob" });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(zipBlob);
+    link.href = url;
+    link.download = "Alor-Poth-All-PDFs.zip";
+    link.click();
+    URL.revokeObjectURL(url);
+
+    msg.textContent = "সব PDF ZIP ফাইলে তৈরি হয়েছে।";
+  } catch (error) {
+    msg.textContent = "সমস্যা: " + error.message;
+  }
+}
+
   async function loadPdfAdmin() {
     const box = $("pdfAdminList");
     const { data, error } = await db.from("resources").select("id,title,file_url")
