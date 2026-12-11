@@ -1,5 +1,6 @@
 
 (() => {
+  alert("APP.JS চালু হয়েছে");
   const cfg = window.APP_CONFIG || {};
   const db = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase
     ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY)
