@@ -341,12 +341,215 @@ $("downloadAllPdfsBtn").onclick = downloadAllPdfsZip;
       const p3 = Number(val(f, s.key + "_p3"));
 
       if (
-        p1 < 0 || p1 > 50 ||
-        p2 < 0 || p2 > 50 ||
-        p3 < 0 || p3 > 90
+
+} else if (tab === "marksheetsAdmin") {
+
+  const subjects = [
+    { key: "bangla", name: "বাংলা" },
+    { key: "english", name: "ইংরেজি" },
+    { key: "math", name: "গণিত" },
+    { key: "history", name: "ইতিহাস" },
+    { key: "geography", name: "ভূগোল" },
+    { key: "environment", name: "পরিবেশ বিজ্ঞান" }
+  ];
+
+  function getGrade(percent) {
+    if (percent >= 80) return "A+";
+    if (percent >= 60) return "A";
+    if (percent >= 45) return "B+";
+    if (percent >= 35) return "B";
+    return "C";
+  }
+
+  function calculateMarks(subjectMarks) {
+    let grandTotal = 0;
+    let subjectDetails = [];
+
+    subjects.forEach(s => {
+      const m = subjectMarks[s.key];
+      const total =
+        Number(m.p1.obtained) +
+        Number(m.p2.obtained) +
+        Number(m.p3.obtained);
+
+      const percent = (total / 190) * 100;
+      grandTotal += total;
+
+      subjectDetails.push({
+        name: s.name,
+        total,
+        percent,
+        grade: getGrade(percent)
+      });
+    });
+
+    const overallPercent = (grandTotal / 1140) * 100;
+
+    return {
+      subjectDetails,
+      grandTotal,
+      overallPercent,
+      overallGrade: getGrade(overallPercent)
+    };
+  }
+
+  box.innerHTML = `
+    <h3>২০২৭ সালের মার্কশিট তৈরি</h3>
+
+    <form id="marksheetForm" class="admin-box form">
+
+      <label>রোল নম্বর
+        <input name="roll_no" required>
+      </label>
+
+      <label>শিক্ষার্থীর নাম
+        <input name="student_name" required>
+      </label>
+
+      <label>জন্মতারিখ
+        <input name="dob" type="date" required>
+      </label>
+
+      <label>শ্রেণি
+        <select name="class_name" required>
+          <option value="">শ্রেণি নির্বাচন করুন</option>
+          <option>Class IV</option>
+          <option>Class V</option>
+          <option>Class VI</option>
+          <option>Class VII</option>
+          <option>Class VIII</option>
+        </select>
+      </label>
+
+      <h3>বিষয়ভিত্তিক নম্বর</h3>
+
+      ${subjects.map(s => `
+        <div class="admin-box">
+          <h3>${s.name}</h3>
+
+          <label>প্রথম পর্যায়ক্রমিক পরীক্ষা (৫০)
+            <input name="${s.key}_p1" type="number"
+              min="0" max="50" step="1" required>
+          </label>
+
+          <label>দ্বিতীয় সামেটিভ পরীক্ষা (৫০)
+            <input name="${s.key}_p2" type="number"
+              min="0" max="50" step="1" required>
+          </label>
+
+          <label>তৃতীয় পর্যায়ক্রমিক পরীক্ষা (৯০)
+            <input name="${s.key}_p3" type="number"
+              min="0" max="90" step="1" required>
+          </label>
+        </div>
+      `).join("")}
+
+      <button class="btn primary" type="submit">
+        মার্কশিট সংরক্ষণ করুন
+      </button>
+    </form>
+
+    <div id="marksheetMsg"></div>
+
+    <hr>
+    <h3>সংরক্ষিত ২০২৭ সালের মার্কশিট</h3>
+    <div id="marksheetAdminList">লোড হচ্ছে…</div>
+  `;
+
+  async function loadMarksheetsAdmin() {
+    const list = $("marksheetAdminList");
+
+    const { data, error } = await db
+      .from("marksheets")
+      .select("*")
+      .eq("exam_year", 2027)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      list.textContent = "তালিকা লোড হয়নি: " + error.message;
+      return;
+    }
+
+    if (!data || !data.length) {
+      list.textContent = "এখনও কোনও মার্কশিট তৈরি হয়নি।";
+      return;
+    }
+
+    list.innerHTML = data.map(item => {
+      const result = calculateMarks(item.subject_marks);
+
+      return `
+        <div class="admin-box">
+          <h3>${esc(item.student_name)}</h3>
+          <p>রোল: ${esc(item.roll_no)} |
+             শ্রেণি: ${esc(item.class_name)}</p>
+
+          <p>মোট নম্বর: ${result.grandTotal} / 1140</p>
+          <p>সামগ্রিক Percentage:
+             ${result.overallPercent.toFixed(2)}%</p>
+          <p>Overall Grade:
+             <b>${result.overallGrade}</b></p>
+
+          <details>
+            <summary>বিষয়ভিত্তিক ফলাফল দেখুন</summary>
+            ${result.subjectDetails.map(s => `
+              <p>${s.name}: ${s.total}/190 |
+                ${s.percent.toFixed(2)}% |
+                Grade: ${s.grade}</p>
+            `).join("")}
+          </details>
+
+          <p>প্রকাশের অবস্থা:
+            <b>${item.is_published ? "প্রকাশিত" : "অপ্রকাশিত"}</b>
+          </p>
+
+          <button type="button"
+            class="btn primary"
+            data-publish="${esc(item.id)}"
+            data-status="${item.is_published ? "true" : "false"}">
+            ${item.is_published ? "অপ্রকাশিত করুন" : "প্রকাশ করুন"}
+          </button>
+        </div>
+      `;
+    }).join("");
+
+    list.querySelectorAll("[data-publish]").forEach(button => {
+      button.onclick = async () => {
+        const currentlyPublished = button.dataset.status === "true";
+
+        const { error } = await db
+          .from("marksheets")
+          .update({ is_published: !currentlyPublished })
+          .eq("id", button.dataset.publish);
+
+        if (error) {
+          alert("পরিবর্তন করা যায়নি: " + error.message);
+          return;
+        }
+
+        await loadMarksheetsAdmin();
+      };
+    });
+  }
+
+  $("marksheetForm").onsubmit = async e => {
+    e.preventDefault();
+
+    const f = e.currentTarget;
+    const subjectMarks = {};
+
+    for (const s of subjects) {
+      const p1 = Number(val(f, s.key + "_p1"));
+      const p2 = Number(val(f, s.key + "_p2"));
+      const p3 = Number(val(f, s.key + "_p3"));
+
+      if (
+        !Number.isInteger(p1) || p1 < 0 || p1 > 50 ||
+        !Number.isInteger(p2) || p2 < 0 || p2 > 50 ||
+        !Number.isInteger(p3) || p3 < 0 || p3 > 90
       ) {
         $("marksheetMsg").textContent =
-          s.name + " বিষয়ে নম্বরের সীমা ঠিক নেই।";
+          s.name + " বিষয়ে সঠিক পূর্ণসংখ্যার নম্বর দিন।";
         return;
       }
 
@@ -362,8 +565,8 @@ $("downloadAllPdfsBtn").onclick = downloadAllPdfsZip;
     const { error } = await db
       .from("marksheets")
       .upsert({
-        roll_no: val(f, "roll_no"),
-        student_name: val(f, "student_name"),
+        roll_no: val(f, "roll_no").trim(),
+        student_name: val(f, "student_name").trim(),
         dob: val(f, "dob"),
         class_name: val(f, "class_name"),
         exam_year: 2027,
@@ -373,12 +576,21 @@ $("downloadAllPdfsBtn").onclick = downloadAllPdfsZip;
         onConflict: "roll_no,class_name,exam_year"
       });
 
-    $("marksheetMsg").textContent = error
-      ? "সমস্যা হয়েছে: " + error.message
-      : "২০২৭ সালের মার্কশিট সংরক্ষিত হয়েছে।";
+    if (error) {
+      $("marksheetMsg").textContent =
+        "সমস্যা হয়েছে: " + error.message;
+      return;
+    }
 
-    if (!error) f.reset();
+    $("marksheetMsg").textContent =
+      "মার্কশিট সংরক্ষিত হয়েছে। এখন প্রকাশ করতে পারবেন।";
+
+    f.reset();
+    await loadMarksheetsAdmin();
   };
+
+  await loadMarksheetsAdmin();
+
           
     } else if (tab === "resultsAdmin") {
 
