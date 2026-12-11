@@ -83,6 +83,52 @@
         </form>
       </div>
     </section>
+  
+<section class="section soft" id="marksheet">
+  <div class="wrap two-col">
+    <div class="section-head left">
+      <span class="eyebrow dark">2027 STUDENT MARKSHEET</span>
+      <h2>২০২৭ সালের <em>মার্কশিট দেখুন</em></h2>
+      <p>নিজের রোল নম্বর, নাম, জন্মতারিখ ও শ্রেণি দিয়ে প্রকাশিত মার্কশিট যাচাই করুন।</p>
+    </div>
+
+    <form id="marksheetLookupForm" class="panel form">
+      <h3>মার্কশিট যাচাই</h3>
+
+      <label>রোল নম্বর
+        <input name="roll_no" required>
+      </label>
+
+      <label>শিক্ষার্থীর নাম
+        <input name="student_name" required>
+      </label>
+
+      <label>জন্মতারিখ
+        <input name="dob" type="date" required>
+      </label>
+
+      <label>শ্রেণি
+        <select name="class_name" required>
+          <option value="">শ্রেণি নির্বাচন করুন</option>
+          <option>Class IV</option>
+          <option>Class V</option>
+          <option>Class VI</option>
+          <option>Class VII</option>
+          <option>Class VIII</option>
+        </select>
+      </label>
+
+      <button class="btn primary full" type="submit">
+        মার্কশিট খুঁজুন
+      </button>
+
+      <div id="marksheetLookupMsg" class="result-output"
+        aria-live="polite"></div>
+
+      <div id="marksheetLookupResult"></div>
+    </form>
+  </div>
+  </section>
     
 <section class="section wrap" id="admission-status">
   <div class="two-col result-layout">
