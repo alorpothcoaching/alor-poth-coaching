@@ -133,6 +133,223 @@ $("admissionStatusForm").addEventListener("submit", async e => {
       </table></div>`;
   });
 
+// PUBLIC STUDENT MARKSHEET LOOKUP
+(() => {
+  const form = document.getElementById("marksheetLookupForm");
+  const message = document.getElementById("marksheetLookupMsg");
+  const resultBox = document.getElementById("marksheetLookupResult");
+
+  if (!form || !message || !resultBox) return;
+
+  const subjects = [
+    { key: "bangla", name: "বাংলা" },
+    { key: "english", name: "ইংরেজি" },
+    { key: "math", name: "গণিত" },
+    { key: "history", name: "ইতিহাস" },
+    { key: "geography", name: "ভূগোল" },
+    { key: "environment", name: "পরিবেশ বিজ্ঞান" }
+  ];
+
+  let verifiedMarksheet = null;
+
+  function safeText(value) {
+    return String(value ?? "").replace(/[&<>"']/g, ch => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    }[ch]));
+  }
+
+  function gradeOf(percent) {
+    if (percent >= 80) return "A+";
+    if (percent >= 60) return "A";
+    if (percent >= 45) return "B+";
+    if (percent >= 35) return "B";
+    return "C";
+  }
+
+  function getMark(subject, exam, full) {
+    const value = Number(subject?.[exam]?.obtained);
+    return Number.isFinite(value) ? value : 0;
+  }
+
+  function buildRows(record) {
+    return subjects.map(subject => {
+      const marks = record.subject_marks?.[subject.key] || {};
+      const p1 = getMark(marks, "p1", 50);
+      const p2 = getMark(marks, "p2", 50);
+      const p3 = getMark(marks, "p3", 90);
+      const total = p1 + p2 + p3;
+      const percent = total / 190 * 100;
+
+      return {
+        name: subject.name,
+        p1, p2, p3, total,
+        percent,
+        grade: gradeOf(percent)
+      };
+    });
+  }
+
+  function showMarksheet(record) {
+    const rows = buildRows(record);
+    const total = rows.reduce((sum, row) => sum + row.total, 0);
+    const percent = total / 1140 * 100;
+    const overallGrade = gradeOf(percent);
+
+    resultBox.innerHTML = `
+      <div class="panel" style="margin-top:18px;overflow-x:auto">
+        <h3>Alor Poth Coaching Centre</h3>
+        <h3>২০২৭ সালের মার্কশিট</h3>
+        <p><b>নাম:</b> ${safeText(record.student_name)}</p>
+        <p><b>রোল:</b> ${safeText(record.roll_no)}</p>
+        <p><b>শ্রেণি:</b> ${safeText(record.class_name)}</p>
+        <p><b>পরীক্ষার বছর:</b> ${safeText(record.exam_year)}</p>
+
+        <table style="width:100%;border-collapse:collapse;min-width:650px">
+          <thead>
+            <tr>
+              <th>বিষয়</th>
+              <th>প্রথম পরীক্ষা<br>৫০</th>
+              <th>দ্বিতীয় পরীক্ষা<br>৫০</th>
+              <th>তৃতীয় পরীক্ষা<br>৯০</th>
+              <th>মোট<br>১৯০</th>
+              <th>শতাংশ</th>
+              <th>গ্রেড</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(row => `
+              <tr>
+                <td>${row.name}</td>
+                <td>${row.p1}</td>
+                <td>${row.p2}</td>
+                <td>${row.p3}</td>
+                <td>${row.total}</td>
+                <td>${row.percent.toFixed(2)}%</td>
+                <td>${row.grade}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+
+        <h3>সর্বমোট: ${total} / 1140</h3>
+        <p><b>সামগ্রিক শতাংশ:</b> ${percent.toFixed(2)}%</p>
+        <p><b>সামগ্রিক গ্রেড:</b> ${overallGrade}</p>
+        <button type="button" id="downloadMarksheetPdf"
+          class="btn primary full">PDF ডাউনলোড / প্রিন্ট</button>
+      </div>
+    `;
+
+    document.getElementById("downloadMarksheetPdf")
+      .addEventListener("click", () => {
+        const printWindow = window.open("", "_blank");
+
+        if (!printWindow) {
+          alert("PDF তৈরি করতে নতুন উইন্ডো খোলার অনুমতি দিন।");
+          return;
+        }
+
+        printWindow.document.write(`
+          <!DOCTYPE html>
+          <html lang="bn">
+          <head>
+            <meta charset="UTF-8">
+            <title>Student Marksheet 2027</title>
+            <style>
+              body { font-family: sans-serif; padding: 25px; color: #111; }
+              h2, h3, p { text-align: center; }
+              table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+              th, td { border: 1px solid #333; padding: 8px; text-align: center; }
+              th { background: #eee; }
+              .details { text-align: left; margin-top: 25px; }
+              @media print { body { padding: 10px; } }
+            </style>
+          </head>
+          <body>
+            <h2>Alor Poth Coaching Centre</h2>
+            <h3>২০২৭ সালের মার্কশিট</h3>
+            <div class="details">
+              <p>নাম: ${safeText(record.student_name)}</p>
+              <p>রোল: ${safeText(record.roll_no)}</p>
+              <p>শ্রেণি: ${safeText(record.class_name)}</p>
+              <p>পরীক্ষার বছর: ${safeText(record.exam_year)}</p>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>বিষয়</th><th>প্রথম (৫০)</th>
+                  <th>দ্বিতীয় (৫০)</th><th>তৃতীয় (৯০)</th>
+                  <th>মোট (১৯০)</th><th>শতাংশ</th><th>গ্রেড</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map(row => `
+                  <tr>
+                    <td>${row.name}</td><td>${row.p1}</td>
+                    <td>${row.p2}</td><td>${row.p3}</td>
+                    <td>${row.total}</td>
+                    <td>${row.percent.toFixed(2)}%</td>
+                    <td>${row.grade}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+            <h3>সর্বমোট: ${total} / 1140</h3>
+            <h3>শতাংশ: ${percent.toFixed(2)}%</h3>
+            <h3>সামগ্রিক গ্রেড: ${overallGrade}</h3>
+            <script>
+              window.onload = function() {
+                window.focus();
+                window.print();
+              };
+            <\/script>
+          </body>
+          </html>
+        `);
+        printWindow.document.close();
+      });
+  }
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    verifiedMarksheet = null;
+    resultBox.innerHTML = "";
+    message.textContent = "মার্কশিট খোঁজা হচ্ছে...";
+
+    const formData = new FormData(form);
+
+    try {
+      const { data, error } = await db.rpc("lookup_student_marksheet", {
+        p_roll_no: formData.get("roll_no").trim(),
+        p_student_name: formData.get("student_name").trim(),
+        p_dob: formData.get("dob"),
+        p_class_name: formData.get("class_name").trim()
+      });
+
+      if (error) throw error;
+
+      if (!data) {
+        message.textContent =
+          "প্রকাশিত মার্কশিট পাওয়া যায়নি। তথ্যগুলি সঠিকভাবে লিখুন।";
+        return;
+      }
+
+      verifiedMarksheet = data;
+      message.textContent = "মার্কশিট পাওয়া গেছে।";
+      showMarksheet(verifiedMarksheet);
+
+    } catch (error) {
+      console.error("Marksheet lookup error:", error);
+      message.textContent =
+        "মার্কশিট খোঁজা যায়নি। অনুগ্রহ করে পরে আবার চেষ্টা করুন।";
+    }
+  });
+})();
+    
   async function loadPublic() {
     const [rs, ns] = await Promise.all([
       db.from("resources").select("id,title,file_url,created_at")
