@@ -230,8 +230,15 @@ if (tab === "admissions") {
       <label>PDF-এর নাম<input name="title" required></label>
       <label>PDF ফাইল<input name="file" type="file" accept="application/pdf" required></label>
       <button class="btn primary">আপলোড ও প্রকাশ</button></form>
-      <div id="pdfMsg"></div><hr><h3>আপলোড করা PDF মুছুন</h3><div id="pdfAdminList">লোড হচ্ছে…</div>`;
+      <div id="pdfMsg"></div>
 
+<button type="button" class="btn primary" id="downloadAllPdfsBtn">
+  সব PDF একসঙ্গে ডাউনলোড করুন (ZIP)
+</button>
+
+<hr>
+<h3>আপলোড করা PDF মুছুন</h3><div id="pdfAdminList">লোড হচ্ছে…</div>`;
+$("downloadAllPdfsBtn").onclick = downloadAllPdfsZip;
       $("pdfForm").onsubmit = async e => {
         e.preventDefault();
         const f = e.currentTarget, file = f.elements.file.files[0];
@@ -470,9 +477,18 @@ async function downloadAllPdfsZip() {
   msg.textContent = "PDF সংগ্রহ করা হচ্ছে…";
 
   try {
-    if (!db || !currentUser) {
-      throw new Error("প্রথমে Admin হিসেবে লগইন করুন।");
-    }
+    
+if (!db) {
+  throw new Error("Database সংযোগ পাওয়া যায়নি।");
+}
+
+const { data: { session }, error: sessionError } =
+  await db.auth.getSession();
+
+if (sessionError || !session) {
+  throw new Error("প্রথমে Admin হিসেবে লগইন করুন।");
+}
+
 
     const { data: files, error } = await db
       .from("resources")
